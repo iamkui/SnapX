@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Setup MSVC x64
         uses: ilammy/msvc-dev-cmd@v1
@@ -41,6 +43,11 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+
+      - name: Setup OCR nightly Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install nightly-2026-09-08 --profile minimal --target x86_64-pc-windows-msvc
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
