@@ -48,6 +48,8 @@ function(_snow_libclang_pe_architecture output path)
         set(_architecture x64)
     elseif(_header STREQUAL "5045000064aa")
         set(_architecture arm64)
+    elseif(_header STREQUAL "504500004c01")
+        set(_architecture x86)
     else()
         message(FATAL_ERROR "Unsupported Windows libclang PE machine: ${path}")
     endif()
@@ -62,6 +64,7 @@ function(snow_default_rust_libclang_directory output)
         set(_directory "${SNOW_VCPKG_ROOT}/../llvm-${_host}/bin")
         foreach(_candidate IN ITEMS "${_directory}" "${SNOW_VCPKG_ROOT}/../llvm/bin"
             "$ENV{LLVMInstallDir}/bin" "$ENV{VCINSTALLDIR}/Tools/Llvm/ARM64/bin"
+            "$ENV{VCINSTALLDIR}/Tools/Llvm/x64/bin"
             "$ENV{VCINSTALLDIR}/Tools/Llvm/bin" "C:/Program Files/LLVM/bin")
             if(EXISTS "${_candidate}/libclang.dll")
                 _snow_libclang_pe_architecture(_machine "${_candidate}/libclang.dll")
