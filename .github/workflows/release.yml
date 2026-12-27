@@ -28,6 +28,9 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade "cmake>=4.2"
+          $cmakeBin = python -c "import cmake; print(cmake.CMAKE_BIN_DIR)"
+          Add-Content -Path $env:GITHUB_PATH -Value $cmakeBin
+          $env:PATH = "$cmakeBin;$env:PATH"
           cmake --version
 
       - name: Install Qt 6.8.0
@@ -81,7 +84,14 @@ jobs:
       - name: Configure CMake
         shell: pwsh
         run: |
-          $qtRoot = $env:Qt6_DIR.Replace('\', '/')
+          $qtRoot = if ($env:QT_ROOT_DIR) { $env:QT_ROOT_DIR } elseif ($env:Qt6_DIR) { $env:Qt6_DIR } else { throw "Qt6_DIR / QT_ROOT_DIR not set" }
+          $qtRoot = $qtRoot.Replace('\', '/').TrimEnd('/')
+          if ($qtRoot.EndsWith('/lib/cmake/Qt6')) {
+            $qtRoot = $qtRoot.Substring(0, $qtRoot.Length - '/lib/cmake/Qt6'.Length)
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "SNAPX_QT_ROOT=$qtRoot"
+          Write-Host "Using CMake: $((Get-Command cmake).Source)"
+          Write-Host "Using Qt root: $qtRoot"
           cmake -S . -B build/windows-msvc-performance --preset windows-msvc-performance `
             -DQt6_DIR="$qtRoot/lib/cmake/Qt6" `
             -DCMAKE_PREFIX_PATH="$qtRoot" `
@@ -112,7 +122,7 @@ jobs:
             Copy-Item "$vcpkgBin\*.dll" -Destination $stage -Force
           }
 
-          $windeployqt = Join-Path $env:Qt6_DIR "bin\windeployqt.exe"
+          $windeployqt = Join-Path $env:SNAPX_QT_ROOT "bin\windeployqt.exe"
           & $windeployqt --release --no-translations --no-opengl-sw --dir $stage (Join-Path $stage "snapx.exe")
 
           if ($env:VCToolsRedistDir) {
