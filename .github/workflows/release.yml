@@ -92,11 +92,17 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "SNAPX_QT_ROOT=$qtRoot"
           Write-Host "Using CMake: $((Get-Command cmake).Source)"
           Write-Host "Using Qt root: $qtRoot"
-          cmake -S . -B build/windows-msvc-performance --preset windows-msvc-performance `
+          $cmakeOutput = & cmake -S . -B build/windows-msvc-performance --preset windows-msvc-performance `
             -DQt6_DIR="$qtRoot/lib/cmake/Qt6" `
             -DCMAKE_PREFIX_PATH="$qtRoot" `
             -DSNAPX_WORKSPACE_BUILD_TESTS=OFF `
-            -DSNAPX_WORKSPACE_BUILD_BENCHMARKS=OFF
+            -DSNAPX_WORKSPACE_BUILD_BENCHMARKS=OFF 2>&1
+          $cmakeOutput | ForEach-Object { Write-Host $_ }
+          if ($LASTEXITCODE -ne 0) {
+            $tail = ($cmakeOutput | Select-Object -Last 30) -join '%0A'
+            Write-Host "::error::CMake configure failed (exit $LASTEXITCODE):%0A$tail"
+            exit $LASTEXITCODE
+          }
 
       - name: Build SnapX
         shell: pwsh
