@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 4.2)
+project(SnowShotInstallerTests VERSION 1.0.0 LANGUAGES NONE)
+set(SNAPX_EXECUTABLE_NAME snapx)
+set(CPACK_PACKAGE_NAME snow-shot-installer-test)
+set(CPACK_PACKAGE_VENDOR "SnapX")
+set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY SnowShotInstallerTest CACHE STRING "Isolated installer test registration")
+set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+set(CPACK_NSIS_MODIFY_PATH OFF)
+set(CPACK_PACKAGE_EXECUTABLES "snapx" "SnapX")
+set(CPACK_CREATE_DESKTOP_LINKS "snapx")
+set(CPACK_VERBATIM_VARIABLES ON)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Installer.cmake")
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/../installer_process_fixture.cpp"
+    DESTINATION bin RENAME snapx.exe)
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/../installer_updater_stub.cpp"
+    DESTINATION bin RENAME snow-shot-updater.exe)
+include(CPack)

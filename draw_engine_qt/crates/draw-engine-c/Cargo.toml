@@ -1,0 +1,17 @@
+[package]
+name = "snow-draw-engine-c"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+snow-draw-engine-core = { path = "../draw-engine-core" }
+snow-draw-engine-document = { path = "../draw-engine-document" }
+snow-draw-engine = { path = "../draw-engine" }
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+path = "src/lib.rs"

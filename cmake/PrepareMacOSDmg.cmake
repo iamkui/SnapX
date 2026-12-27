@@ -1,0 +1,11 @@
+# Keep the build target/executable and development bundle names stable. Only the
+# distributable bundle gets the product name; renaming does not alter its seal.
+if(NOT CPACK_SNAPX_BUNDLE_NAME)
+    set(CPACK_SNAPX_BUNDLE_NAME snapx)
+    set(CPACK_SNAPX_PRODUCT_NAME "SnapX")
+endif()
+set(_snow_staged_app "${CPACK_TEMPORARY_DIRECTORY}/${CPACK_SNAPX_BUNDLE_NAME}.app")
+if(NOT EXISTS "${_snow_staged_app}/Contents/Info.plist")
+    message(FATAL_ERROR "The staged SnapX application is missing: ${_snow_staged_app}")
+endif()
+file(RENAME "${_snow_staged_app}" "${CPACK_TEMPORARY_DIRECTORY}/${CPACK_SNAPX_PRODUCT_NAME}.app")

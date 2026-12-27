@@ -1,0 +1,18 @@
+[package]
+name = "snow-draw-engine-scene"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+snow-draw-engine-core = { path = "../draw-engine-core" }
+snow-draw-engine-document = { path = "../draw-engine-document" }
+snow-draw-engine-display = { path = "../draw-engine-display" }
+snow-draw-engine-editor = { path = "../draw-engine-editor" }
+snow-draw-engine-model = { path = "../draw-engine-model" }
+
+[lib]
+path = "src/lib.rs"

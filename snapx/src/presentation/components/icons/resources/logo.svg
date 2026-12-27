@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 100" width="320" height="100" role="img" aria-label="SnapX X 光刃横版标志">
+  <rect x="3" y="4" width="92" height="92" rx="26" fill="#0F172A"/>
+  <g fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round">
+    <path d="M29 29 L69 69"/>
+    <path d="M69 29 L29 69"/>
+  </g>
+  <circle cx="49" cy="49" r="12" fill="#0F172A"/>
+  <circle cx="49" cy="49" r="7" fill="#FBBF24"/>
+  <text x="114" y="67" font-family="Helvetica, Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.5" fill="#0F172A">Snap<tspan fill="#B45309">X</tspan></text>
+</svg>
