@@ -10,17 +10,132 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build-windows:
+    name: Build Windows Setup
+    runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Create GitHub Release
+      - name: Setup MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install CMake >= 4.2
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade "cmake>=4.2"
+          cmake --version
+
+      - name: Install Qt 6.8.0
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.0"
+          host: "windows"
+          target: "desktop"
+          arch: "win64_msvc2022_64"
+          modules: "qtimageformats qtshadertools"
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            crates -> crates/target
+            rust_ffi -> rust_ffi/target
+            snapx/rust/updater -> snapx/rust/updater/target
+
+      - name: Cache vcpkg
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/vcpkg/installed
+            ${{ env.LOCALAPPDATA }}/vcpkg/archives
+          key: vcpkg-x64-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/vcpkg-overlay-ports/**') }}
+          restore-keys: |
+            vcpkg-x64-
+
+      - name: Bootstrap vcpkg
+        shell: pwsh
+        run: |
+          if (-not (Test-Path ".tools/vcpkg/vcpkg.exe")) {
+            New-Item -ItemType Directory -Path ".tools" -Force | Out-Null
+            if (-not (Test-Path ".tools/vcpkg/.git")) {
+              git clone https://github.com/microsoft/vcpkg.git .tools/vcpkg
+            }
+            & ".\.tools\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          }
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          $qtRoot = $env:Qt6_DIR.Replace('\', '/')
+          cmake -S . -B build/windows-msvc-performance --preset windows-msvc-performance `
+            -DQt6_DIR="$qtRoot/lib/cmake/Qt6" `
+            -DCMAKE_PREFIX_PATH="$qtRoot" `
+            -DSNAPX_WORKSPACE_BUILD_TESTS=OFF `
+            -DSNAPX_WORKSPACE_BUILD_BENCHMARKS=OFF
+
+      - name: Build SnapX
+        shell: pwsh
+        run: |
+          cmake --build build/windows-msvc-performance --config Release --target snapx -j 4
+
+      - name: Stage runtime dependencies and package SnapX-Setup.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $rel = Join-Path $PWD "build\windows-msvc-performance\snapx\Release"
+          $stage = Join-Path $PWD "build\setup-stage"
+          $outDir = Join-Path $PWD "artifacts"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+
+          Copy-Item "$rel\snapx.exe","$rel\snapx-updater.exe","$rel\snapx_image_codec_backend.dll" -Destination $stage -Force
+          if (Test-Path "$rel\assets") { Copy-Item "$rel\assets" -Destination $stage -Recurse -Force }
+          if (Test-Path "$rel\audios") { Copy-Item "$rel\audios" -Destination $stage -Recurse -Force }
+
+          $vcpkgBin = Join-Path $PWD ".tools\vcpkg\installed\dynamic\x64-windows\bin"
+          if (Test-Path $vcpkgBin) {
+            Copy-Item "$vcpkgBin\*.dll" -Destination $stage -Force
+          }
+
+          $windeployqt = Join-Path $env:Qt6_DIR "bin\windeployqt.exe"
+          & $windeployqt --release --no-translations --no-opengl-sw --dir $stage (Join-Path $stage "snapx.exe")
+
+          if ($env:VCToolsRedistDir) {
+            Get-ChildItem -Path (Join-Path $env:VCToolsRedistDir "x64") -Recurse -Filter "*.dll" |
+              Where-Object { $_.DirectoryName -match "CRT" } |
+              Copy-Item -Destination $stage -Force
+          }
+
+          $makensis = Get-Command makensis.exe -ErrorAction SilentlyContinue
+          if (-not $makensis) {
+            choco install nsis -y
+            $makensis = Get-Command makensis.exe -ErrorAction SilentlyContinue
+            if (-not $makensis) {
+              $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+            } else {
+              $makensis = $makensis.Source
+            }
+          } else {
+            $makensis = $makensis.Source
+          }
+
+          & $makensis "/DSTAGE_DIR=$stage" "/DOUT_FILE=$outDir\SnapX-Setup.exe" "snapx\packaging\SnapXSetup.nsi"
+          if ($LASTEXITCODE -ne 0) { throw "NSIS packaging failed." }
+
+      - name: Upload Release with SnapX-Setup.exe
         uses: softprops/action-gh-release@v2
         with:
           name: SnapX ${{ github.ref_name }}
           body_path: RELEASE_NOTES.md
+          files: artifacts/SnapX-Setup.exe
           draft: false
           prerelease: false
           generate_release_notes: false
