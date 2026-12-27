@@ -37,6 +37,7 @@ output
 **/moc_predefs.h
 **/qrc_*.cpp
 **/ui_*.h
+!crates/crates/ui-selector-c/include/ui_selector.h
 **/*.moc
 **/object_script.*
 
