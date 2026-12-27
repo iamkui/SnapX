@@ -73,11 +73,14 @@ jobs:
       - name: Bootstrap vcpkg
         shell: pwsh
         run: |
+          $vcpkgConfig = Get-Content "vcpkg-configuration.json" -Raw | ConvertFrom-Json
+          $baseline = $vcpkgConfig.'default-registry'.baseline
           if (-not (Test-Path ".tools/vcpkg/vcpkg.exe")) {
             New-Item -ItemType Directory -Path ".tools" -Force | Out-Null
             if (-not (Test-Path ".tools/vcpkg/.git")) {
               git clone https://github.com/microsoft/vcpkg.git .tools/vcpkg
             }
+            git -C .tools/vcpkg checkout $baseline
             & ".\.tools\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
           }
 
