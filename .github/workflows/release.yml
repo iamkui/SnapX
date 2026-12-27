@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-windows:
     name: Build Windows Setup
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -99,7 +99,12 @@ jobs:
             -DSNAPX_WORKSPACE_BUILD_BENCHMARKS=OFF 2>&1
           $cmakeOutput | ForEach-Object { Write-Host $_ }
           if ($LASTEXITCODE -ne 0) {
-            $tail = ($cmakeOutput | Select-Object -Last 30) -join '%0A'
+            $tail = ($cmakeOutput | Select-Object -Last 25) -join '%0A'
+            $vcpkgLog = "build/windows-msvc-performance/vcpkg-manifest-install.log"
+            if (Test-Path $vcpkgLog) {
+              $vcpkgTail = (Get-Content $vcpkgLog -Tail 25) -join '%0A'
+              Write-Host "::error::vcpkg-manifest-install.log tail:%0A$vcpkgTail"
+            }
             Write-Host "::error::CMake configure failed (exit $LASTEXITCODE):%0A$tail"
             exit $LASTEXITCODE
           }
