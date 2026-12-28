@@ -493,6 +493,100 @@ AboutPageWidget::AboutPageWidget(QWidget* parent, UrlOpener urlOpener,
             return;
         }
 
+        const auto applyResolvedTag = [this](QString rawTag, const QUrl& pageUrl,
+                                             const QUrl& downloadUrl) {
+            rawTag = rawTag.trimmed();
+            if (rawTag.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
+                rawTag.remove(0, 1);
+            }
+            const auto parseBaseVersion = [](const QString& ver, bool* isPrerelease) {
+                const qsizetype dash = ver.indexOf(QLatin1Char('-'));
+                if (isPrerelease != nullptr) {
+                    *isPrerelease = dash >= 0;
+                }
+                return QVersionNumber::fromString(dash >= 0 ? ver.left(dash) : ver);
+            };
+            bool remotePre = false;
+            bool localPre = false;
+            const QVersionNumber remoteNum = parseBaseVersion(rawTag, &remotePre);
+            const QVersionNumber localNum = parseBaseVersion(m_version, &localPre);
+            const int cmp = QVersionNumber::compare(remoteNum, localNum);
+            const bool newer = !remoteNum.isNull() &&
+                               (cmp > 0 || (cmp == 0 && localPre && !remotePre));
+            m_ui->remoteVersion = rawTag;
+            m_ui->releasePageUrl = pageUrl;
+            m_ui->installerDownloadUrl = downloadUrl;
+            m_ui->updateState =
+                newer ? Ui::BuiltInUpdateState::Available : Ui::BuiltInUpdateState::UpToDate;
+            refreshUpdateStatus();
+        };
+
+        const auto checkViaWebRedirect = [this, repoPath, applyResolvedTag]() {
+            const QUrl webLatestUrl(
+                QStringLiteral("https://github.com/%1/releases/latest").arg(repoPath));
+            QNetworkRequest webReq(webLatestUrl);
+            webReq.setHeader(QNetworkRequest::UserAgentHeader,
+                             QStringLiteral("SnapX/%1").arg(m_version));
+            webReq.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                                QNetworkRequest::ManualRedirectPolicy);
+            webReq.setTransferTimeout(15000);
+
+            QNetworkReply* webReply = m_ui->network->head(webReq);
+            m_ui->activeReply = webReply;
+            connect(webReply, &QNetworkReply::finished, this,
+                    [this, webReply, repoPath, applyResolvedTag]() {
+                webReply->deleteLater();
+                if (m_ui->activeReply == webReply) {
+                    m_ui->activeReply = nullptr;
+                }
+                if (webReply->error() == QNetworkReply::OperationCanceledError) {
+                    return;
+                }
+                const int status =
+                    webReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                const QString location =
+                    webReply->attribute(QNetworkRequest::RedirectionTargetAttribute)
+                        .toUrl()
+                        .toString()
+                        .trimmed();
+                const QString resolvedUrlStr = location.isEmpty()
+                                                   ? webReply->url().toString()
+                                                   : webReply->url().resolved(QUrl(location)).toString();
+                const QString tagMarker = QStringLiteral("/releases/tag/");
+                const qsizetype tagIdx = resolvedUrlStr.indexOf(tagMarker);
+                if (tagIdx >= 0) {
+                    QString rawTag = resolvedUrlStr.mid(tagIdx + tagMarker.size());
+                    const qsizetype queryIdx = rawTag.indexOf(QLatin1Char('?'));
+                    if (queryIdx >= 0) {
+                        rawTag.truncate(queryIdx);
+                    }
+                    const qsizetype hashIdx = rawTag.indexOf(QLatin1Char('#'));
+                    if (hashIdx >= 0) {
+                        rawTag.truncate(hashIdx);
+                    }
+                    if (!rawTag.isEmpty()) {
+                        const QUrl pageUrl(resolvedUrlStr);
+                        const QUrl dlUrl(QStringLiteral(
+                                             "https://github.com/%1/releases/download/%2/SnapX-Setup.exe")
+                                             .arg(repoPath, rawTag));
+                        applyResolvedTag(rawTag, pageUrl, dlUrl);
+                        return;
+                    }
+                }
+                if (status == 404 || resolvedUrlStr.endsWith(QStringLiteral("/releases"))) {
+                    m_ui->remoteVersion = m_version;
+                    m_ui->updateState = Ui::BuiltInUpdateState::UpToDate;
+                    refreshUpdateStatus();
+                    return;
+                }
+                m_ui->updateState = Ui::BuiltInUpdateState::Failed;
+                m_ui->updateError = status > 0
+                                        ? QStringLiteral("HTTP %1").arg(status)
+                                        : webReply->errorString();
+                refreshUpdateStatus();
+            });
+        };
+
         const QUrl apiUrl(
             QStringLiteral("https://api.github.com/repos/%1/releases/latest").arg(repoPath));
         QNetworkRequest request(apiUrl);
@@ -505,7 +599,8 @@ AboutPageWidget::AboutPageWidget(QWidget* parent, UrlOpener urlOpener,
 
         QNetworkReply* reply = m_ui->network->get(request);
         m_ui->activeReply = reply;
-        connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        connect(reply, &QNetworkReply::finished, this,
+                [this, reply, applyResolvedTag, checkViaWebRedirect]() {
             reply->deleteLater();
             if (m_ui->activeReply == reply) {
                 m_ui->activeReply = nullptr;
@@ -522,40 +617,20 @@ AboutPageWidget::AboutPageWidget(QWidget* parent, UrlOpener urlOpener,
                 if (reply->error() == QNetworkReply::OperationCanceledError) {
                     return;
                 }
-                m_ui->updateState = Ui::BuiltInUpdateState::Failed;
-                m_ui->updateError = reply->errorString();
-                refreshUpdateStatus();
+                // GitHub REST API has a strict 60 req/hr per-IP limit (HTTP 403/429);
+                // fall back to the web /releases/latest redirect which has no API quota.
+                checkViaWebRedirect();
                 return;
             }
             const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
             if (!doc.isObject()) {
-                m_ui->updateState = Ui::BuiltInUpdateState::Failed;
-                m_ui->updateError = QStringLiteral("Invalid release response");
-                refreshUpdateStatus();
+                checkViaWebRedirect();
                 return;
             }
             const QJsonObject obj = doc.object();
-            QString tag = obj.value(QStringLiteral("tag_name")).toString().trimmed();
-            if (tag.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
-                tag.remove(0, 1);
-            }
-            const auto parseBaseVersion = [](const QString& ver, bool* isPrerelease) {
-                const qsizetype dash = ver.indexOf(QLatin1Char('-'));
-                if (isPrerelease != nullptr) {
-                    *isPrerelease = dash >= 0;
-                }
-                return QVersionNumber::fromString(dash >= 0 ? ver.left(dash) : ver);
-            };
-            bool remotePre = false;
-            bool localPre = false;
-            const QVersionNumber remoteNum = parseBaseVersion(tag, &remotePre);
-            const QVersionNumber localNum = parseBaseVersion(m_version, &localPre);
-            const int cmp = QVersionNumber::compare(remoteNum, localNum);
-            const bool newer = !remoteNum.isNull() &&
-                               (cmp > 0 || (cmp == 0 && localPre && !remotePre));
-            m_ui->remoteVersion = tag;
-            m_ui->releasePageUrl = QUrl(obj.value(QStringLiteral("html_url")).toString());
-            m_ui->installerDownloadUrl.clear();
+            const QString tag = obj.value(QStringLiteral("tag_name")).toString().trimmed();
+            const QUrl pageUrl(obj.value(QStringLiteral("html_url")).toString());
+            QUrl downloadUrl;
             const QJsonArray assets = obj.value(QStringLiteral("assets")).toArray();
             for (const QJsonValue& assetVal : assets) {
                 const QJsonObject asset = assetVal.toObject();
@@ -565,14 +640,12 @@ AboutPageWidget::AboutPageWidget(QWidget* parent, UrlOpener urlOpener,
                     !dlUrl.isValid()) {
                     continue;
                 }
-                if (m_ui->installerDownloadUrl.isEmpty() ||
+                if (downloadUrl.isEmpty() ||
                     name.contains(QStringLiteral("setup"), Qt::CaseInsensitive)) {
-                    m_ui->installerDownloadUrl = dlUrl;
+                    downloadUrl = dlUrl;
                 }
             }
-            m_ui->updateState =
-                newer ? Ui::BuiltInUpdateState::Available : Ui::BuiltInUpdateState::UpToDate;
-            refreshUpdateStatus();
+            applyResolvedTag(tag, pageUrl, downloadUrl);
         });
     };
 
