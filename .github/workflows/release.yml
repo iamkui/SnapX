@@ -78,7 +78,14 @@ jobs:
           if (-not (Test-Path ".tools/vcpkg/vcpkg.exe")) {
             New-Item -ItemType Directory -Path ".tools" -Force | Out-Null
             if (-not (Test-Path ".tools/vcpkg/.git")) {
+              if (Test-Path ".tools/vcpkg/installed") {
+                Move-Item ".tools/vcpkg/installed" ".tools/vcpkg-installed-bak" -Force
+              }
+              Remove-Item ".tools/vcpkg" -Recurse -Force -ErrorAction SilentlyContinue
               git clone https://github.com/microsoft/vcpkg.git .tools/vcpkg
+              if (Test-Path ".tools/vcpkg-installed-bak") {
+                Move-Item ".tools/vcpkg-installed-bak" ".tools/vcpkg/installed" -Force
+              }
             }
             git -C .tools/vcpkg checkout $baseline
             & ".\.tools\vcpkg\bootstrap-vcpkg.bat" -disableMetrics

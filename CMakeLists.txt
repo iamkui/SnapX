@@ -18,7 +18,7 @@ snow_require_msvc_version()
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/WindowsArchitecture.cmake")
 snow_configure_windows_architecture()
 
-set(SNAPX_VERSION "1.2.2")
+set(SNAPX_VERSION "1.2.3")
 if(NOT SNAPX_VERSION MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)(-[0-9A-Za-z.-]+)?$")
     message(FATAL_ERROR "SNAPX_VERSION must be a semantic version such as 0.8.0-dev")
 endif()
