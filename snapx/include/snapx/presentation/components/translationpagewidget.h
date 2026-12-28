@@ -38,9 +38,13 @@ class TranslationPageWidget final : public QWidget {
     void applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme);
     void retranslateUi();
     void copyResult(bool closeWindow);
+    void triggerTranslate();
+    void setTranslateButtonVisible(bool visible);
+    [[nodiscard]] bool canTranslate() const;
 
   signals:
     void closeWindowRequested();
+    void canTranslateChanged(bool canTranslate);
 
   protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -75,8 +79,8 @@ class TranslationPageWidget final : public QWidget {
     adqt::widgets::AdButton* m_swap = nullptr;
     adqt::widgets::AdButton* m_resultCopy = nullptr;
     adqt::widgets::AdButton* m_floating = nullptr;
+    adqt::widgets::AdButton* m_translateButton = nullptr;
     QPointer<QAction> m_copy;
-    QPointer<QAction> m_copyClose;
     adqt::widgets::AdButton* m_retry = nullptr;
     adqt::widgets::AdAlert* m_error = nullptr;
     QPointer<adqt::widgets::AdContextMenu> m_menu;

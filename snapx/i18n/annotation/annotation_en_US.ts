@@ -1719,6 +1719,90 @@
             <source>μm</source>
             <translation>μm</translation>
         </message>
+        <message>
+            <source>Keystrokes</source>
+            <translation>Keystrokes</translation>
+        </message>
+        <message>
+            <source>Webcam</source>
+            <translation>Webcam</translation>
+        </message>
+        <message>
+            <source>Progress bar</source>
+            <translation>Progress bar</translation>
+        </message>
+        <message>
+            <source>Mouse highlight &amp; trail</source>
+            <translation>Mouse highlight &amp; trail</translation>
+        </message>
+        <message>
+            <source>Click &amp; movement feedback</source>
+            <translation>Click &amp; movement feedback</translation>
+        </message>
+        <message>
+            <source>Keyboard overlay</source>
+            <translation>Keyboard overlay</translation>
+        </message>
+        <message>
+            <source>Keystroke appearance</source>
+            <translation>Keystroke appearance</translation>
+        </message>
+        <message>
+            <source>Webcam &amp; progress bar</source>
+            <translation>Webcam &amp; progress bar</translation>
+        </message>
+        <message>
+            <source>PiP &amp; post-processing</source>
+            <translation>PiP &amp; post-processing</translation>
+        </message>
+        <message>
+            <source>Changes apply to recording preview in real time</source>
+            <translation>Changes apply to recording preview in real time</translation>
+        </message>
+        <message>
+            <source>Reset defaults</source>
+            <translation>Reset defaults</translation>
+        </message>
+        <message>
+            <source>Done</source>
+            <translation>Done</translation>
+        </message>
+        <message>
+            <source>Duration of the cursor trail effect</source>
+            <translation>Duration of the cursor trail effect</translation>
+        </message>
+        <message>
+            <source>Radius of the cursor highlight halo</source>
+            <translation>Radius of the cursor highlight halo</translation>
+        </message>
+        <message>
+            <source>Fill color and opacity of the halo</source>
+            <translation>Fill color and opacity of the halo</translation>
+        </message>
+        <message>
+            <source>Font size of the keystroke overlay</source>
+            <translation>Font size of the keystroke overlay</translation>
+        </message>
+        <message>
+            <source>Background color of the keystroke pill</source>
+            <translation>Background color of the keystroke pill</translation>
+        </message>
+        <message>
+            <source>Text color of the keystroke pill</source>
+            <translation>Text color of the keystroke pill</translation>
+        </message>
+        <message>
+            <source>Width of the webcam PiP overlay</source>
+            <translation>Width of the webcam PiP overlay</translation>
+        </message>
+        <message>
+            <source>Mask shape of the webcam overlay</source>
+            <translation>Mask shape of the webcam overlay</translation>
+        </message>
+        <message>
+            <source>Fill color of the exported progress bar</source>
+            <translation>Fill color of the exported progress bar</translation>
+        </message>
     </context>
     <context>
         <name>snow_shot::presentation::GlobalCanvasController</name>

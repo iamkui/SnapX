@@ -200,6 +200,17 @@ TranslationPageWidget::TranslationPageWidget(QWidget* parent, SnowShotApiClient*
     m_resultSpin->setFocusPolicy(Qt::NoFocus);
     m_result->installEventFilter(this);
     layout->addWidget(editors);
+
+    auto* actionRow = new QHBoxLayout;
+    actionRow->setContentsMargins(0, 8, 0, 0);
+    actionRow->setSpacing(8);
+    actionRow->addStretch(1);
+    m_translateButton = new AdButton(body);
+    m_translateButton->setObjectName(QStringLiteral("translationTranslateButton"));
+    m_translateButton->setButtonStyle(AdButton::ButtonStyle::Solid);
+    m_translateButton->setAccentRole(AdButton::AccentRole::Primary);
+    actionRow->addWidget(m_translateButton);
+    layout->addLayout(actionRow);
     layout->addStretch();
 
     m_status = new QLabel(this);
@@ -217,10 +228,7 @@ TranslationPageWidget::TranslationPageWidget(QWidget* parent, SnowShotApiClient*
             m_menu->setObjectName(QStringLiteral("translationActionsMenu"));
             m_copy = m_menu->addItem({});
             m_copy->setObjectName(QStringLiteral("translationCopy"));
-            m_copyClose = m_menu->addItem({});
-            m_copyClose->setObjectName(QStringLiteral("translationCopyAndClose"));
             connect(m_copy, &QAction::triggered, this, [this]() { copyResult(false); });
-            connect(m_copyClose, &QAction::triggered, this, [this]() { copyResult(true); });
             retranslateActions();
             syncResultActions();
             return m_menu.data();
@@ -231,8 +239,17 @@ TranslationPageWidget::TranslationPageWidget(QWidget* parent, SnowShotApiClient*
             &translation::TranslationPageController::swapLanguages);
     connect(m_source, &AdTextEdit::plainTextChanged, m_controller,
             &translation::TranslationPageController::setSourceText);
+    connect(m_source, &AdTextEdit::plainTextChanged, this, [this]() {
+        const bool enabled = canTranslate();
+        if (m_translateButton) {
+            m_translateButton->setEnabled(enabled);
+        }
+        emit canTranslateChanged(enabled);
+    });
     connect(m_retry, &AdButton::clicked, m_controller,
             &translation::TranslationPageController::retry);
+    connect(m_translateButton, &AdButton::clicked, this,
+            &TranslationPageWidget::triggerTranslate);
     connect(m_resultCopy, &AdButton::clicked, this, [this]() { copyResult(false); });
     // Do not restart an active timer: a continuous stream must still make visible progress.
     m_resultUpdate.setSingleShot(true);
@@ -302,6 +319,27 @@ void TranslationPageWidget::dismissPopups() {
 void TranslationPageWidget::hideEvent(QHideEvent* event) {
     dismissPopups();
     QWidget::hideEvent(event);
+}
+
+void TranslationPageWidget::triggerTranslate() {
+    if (!m_controller || !m_source) {
+        return;
+    }
+    m_controller->setSourceText(m_source->toPlainText());
+    m_controller->setComposing(false);
+    m_controller->retry();
+}
+
+void TranslationPageWidget::setTranslateButtonVisible(bool visible) {
+    if (m_translateButton) {
+        m_translateButton->setVisible(visible);
+    }
+}
+
+bool TranslationPageWidget::canTranslate() const {
+    return m_controller != nullptr && m_source != nullptr &&
+           !m_controller->loadingModels() && !m_controller->translating() &&
+           !m_source->toPlainText().trimmed().isEmpty();
 }
 
 void TranslationPageWidget::copyResult(bool closeWindow) {
@@ -410,8 +448,6 @@ void TranslationPageWidget::syncResultActions() {
     const bool hasResult = !m_controller->resultText().isEmpty();
     if (m_copy)
         m_copy->setEnabled(hasResult);
-    if (m_copyClose)
-        m_copyClose->setEnabled(hasResult);
     m_resultCopy->setEnabled(hasResult);
     m_resultCopy->setVisible(hasResult);
 }
@@ -465,6 +501,11 @@ void TranslationPageWidget::syncState() {
     m_error->setText(error);
     m_error->setVisible(!error.isEmpty());
     m_retry->setEnabled(!m_controller->loadingModels() && !m_controller->translating());
+    const bool enabled = canTranslate();
+    if (m_translateButton) {
+        m_translateButton->setEnabled(enabled);
+    }
+    emit canTranslateChanged(enabled);
     m_status->setText(m_controller->loadingModels() ? tr("Loading translation services…")
                                                     : QString());
     m_status->setAccessibleName(m_status->text());
@@ -504,6 +545,9 @@ void TranslationPageWidget::retranslateUi() {
     m_resultCopy->setToolTip(tr("Copy translated text"));
     retranslateActions();
     m_retry->setText(tr("Retry"));
+    if (m_translateButton) {
+        m_translateButton->setText(tr("Translate"));
+    }
     m_controller->setLocale(translation::LanguageManager::instance().currentLocale());
     syncState();
 }
@@ -516,10 +560,6 @@ void TranslationPageWidget::retranslateActions() {
     if (m_copy)
         m_copy->setText(
             tr("Copy (%1)").arg(snow_shot::shortcuts::formatShortcutDisplayText(copyBinding)));
-    if (m_copyClose)
-        m_copyClose->setText(
-            tr("Copy and close (%1)")
-                .arg(snow_shot::shortcuts::formatShortcutDisplayText(copyCloseBinding)));
 }
 
 void TranslationPageWidget::applyTheme(const translation::styles::ThemeColorScheme& scheme) {

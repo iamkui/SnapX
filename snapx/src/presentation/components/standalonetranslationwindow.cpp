@@ -6,12 +6,14 @@
 #include "snapx/presentation/windowgeometrymemory.h"
 #include "snapx/storage/persistedwindowgeometry.h"
 #include "snapx/storage/settingsadapters.h"
+#include "widgets/button.h"
 #include "widgets/message.h"
 #include "widgets/modal.h"
 
 #include <QCursor>
 #include <QEvent>
 #include <QGuiApplication>
+#include <QHBoxLayout>
 #include <QScreen>
 #include <QSize>
 #include <QWidget>
@@ -48,8 +50,31 @@ StandaloneTranslationWindow::StandaloneTranslationWindow(SnowShotApiClient* clie
     m_modal->setWindowModeDetached(true);
     m_modal->setWindowModality(Qt::NonModal);
     m_modal->setWindowTitle(tr("Translation"));
-    m_modal->setAcceptText(tr("Copy and close"));
-    m_modal->setRejectText(tr("Close"));
+    m_modal->setStandardButtons(AdModal::StandardButton::NoButton);
+    auto* footer = new QWidget;
+    auto* footerLayout = new QHBoxLayout(footer);
+    footerLayout->setContentsMargins(0, 0, 0, 0);
+    footerLayout->setSpacing(8);
+    footerLayout->addStretch(1);
+    auto* translateBtn = new adqt::widgets::AdButton(footer);
+    translateBtn->setObjectName(QStringLiteral("standaloneTranslationTranslate"));
+    translateBtn->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Solid);
+    translateBtn->setAccentRole(adqt::widgets::AdButton::AccentRole::Primary);
+    translateBtn->setText(tr("Translate"));
+    translateBtn->setEnabled(false);
+    auto* closeBtn = new adqt::widgets::AdButton(footer);
+    closeBtn->setObjectName(QStringLiteral("standaloneTranslationClose"));
+    closeBtn->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Outline);
+    closeBtn->setText(tr("Close"));
+    footerLayout->addWidget(translateBtn);
+    footerLayout->addWidget(closeBtn);
+    m_modal->setFooterWidget(footer);
+    connect(translateBtn, &adqt::widgets::AdButton::clicked, this, [this] {
+        if (m_page) {
+            m_page->triggerTranslate();
+        }
+    });
+    connect(closeBtn, &adqt::widgets::AdButton::clicked, m_modal, &AdModal::reject);
     m_modal->setCentered(true);
     m_modal->setWindowPreferredSize(
         QSize(TRANSLATION_WINDOW_DEFAULT_WIDTH, TRANSLATION_WINDOW_DEFAULT_HEIGHT));
@@ -73,20 +98,15 @@ StandaloneTranslationWindow::StandaloneTranslationWindow(SnowShotApiClient* clie
                 storage::WindowMemorySettings().setTranslationWindowGeometry(*m_lastWindowGeometry);
             }
             m_lastWindowGeometry.reset();
-            // The footer accept button doubles as "copy and close": copy before the
-            // page is detached, while the controller result is still reachable.
-            if (static_cast<AdModal::DialogCode>(m_modal->result()) ==
-                AdModal::DialogCode::Accepted) {
-                m_page->copyResult(false);
-            }
             m_page->deactivate();
         }
     });
-    connect(&LanguageManager::instance(), &LanguageManager::languageChanged, this, [this] {
-        m_modal->setWindowTitle(tr("Translation"));
-        m_modal->setAcceptText(tr("Copy and close"));
-        m_modal->setRejectText(tr("Close"));
-    });
+    connect(&LanguageManager::instance(), &LanguageManager::languageChanged, this,
+            [this, translateBtn, closeBtn] {
+                m_modal->setWindowTitle(tr("Translation"));
+                translateBtn->setText(tr("Translate"));
+                closeBtn->setText(tr("Close"));
+            });
     connect(&styles::ThemeManager::instance(), &styles::ThemeManager::themeChanged, this,
             [this](const styles::ThemeColorScheme& scheme) {
                 if (m_page) {
@@ -113,9 +133,18 @@ void StandaloneTranslationWindow::prewarm() {
     if (!m_page) {
         m_page = new TranslationPageWidget(nullptr, m_client);
         m_page->setObjectName(QStringLiteral("standalone-translation-page"));
+        m_page->setTranslateButtonVisible(false);
         m_modal->setContentWidget(m_page);
         connect(m_page, &TranslationPageWidget::closeWindowRequested, this,
                 &StandaloneTranslationWindow::close);
+        if (auto* footer = m_modal->footerWidget()) {
+            if (auto* translateBtn = footer->findChild<adqt::widgets::AdButton*>(
+                    QStringLiteral("standaloneTranslationTranslate"))) {
+                translateBtn->setEnabled(m_page->canTranslate());
+                connect(m_page, &TranslationPageWidget::canTranslateChanged, translateBtn,
+                        &adqt::widgets::AdButton::setEnabled);
+            }
+        }
     }
 }
 

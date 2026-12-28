@@ -193,6 +193,10 @@
             <translation>Translation</translation>
         </message>
         <message>
+            <source>Translate</source>
+            <translation>Translate</translation>
+        </message>
+        <message>
             <source>Translation actions</source>
             <translation>Translation actions</translation>
         </message>
@@ -233,6 +237,10 @@
         <message>
             <source>Translation</source>
             <translation>Translation</translation>
+        </message>
+        <message>
+            <source>Translate</source>
+            <translation>Translate</translation>
         </message>
     </context>
     <context>

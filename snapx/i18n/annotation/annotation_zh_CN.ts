@@ -1719,6 +1719,90 @@
             <source>μm</source>
             <translation>μm</translation>
         </message>
+        <message>
+            <source>Keystrokes</source>
+            <translation>按键显示</translation>
+        </message>
+        <message>
+            <source>Webcam</source>
+            <translation>摄像头样式</translation>
+        </message>
+        <message>
+            <source>Progress bar</source>
+            <translation>进度条颜色</translation>
+        </message>
+        <message>
+            <source>Mouse highlight &amp; trail</source>
+            <translation>鼠标高亮与拖尾</translation>
+        </message>
+        <message>
+            <source>Click &amp; movement feedback</source>
+            <translation>点击 / 移动视觉反馈</translation>
+        </message>
+        <message>
+            <source>Keyboard overlay</source>
+            <translation>键盘按键显示</translation>
+        </message>
+        <message>
+            <source>Keystroke appearance</source>
+            <translation>快捷键浮层样式</translation>
+        </message>
+        <message>
+            <source>Webcam &amp; progress bar</source>
+            <translation>摄像头与进度条</translation>
+        </message>
+        <message>
+            <source>PiP &amp; post-processing</source>
+            <translation>画中画与导出后处理</translation>
+        </message>
+        <message>
+            <source>Changes apply to recording preview in real time</source>
+            <translation>更改实时应用到录制预览</translation>
+        </message>
+        <message>
+            <source>Reset defaults</source>
+            <translation>恢复默认</translation>
+        </message>
+        <message>
+            <source>Done</source>
+            <translation>完成</translation>
+        </message>
+        <message>
+            <source>Duration of the cursor trail effect</source>
+            <translation>鼠标移动拖尾残留时间</translation>
+        </message>
+        <message>
+            <source>Radius of the cursor highlight halo</source>
+            <translation>光标周围高亮光圈半径</translation>
+        </message>
+        <message>
+            <source>Fill color and opacity of the halo</source>
+            <translation>光圈填充颜色与透明度</translation>
+        </message>
+        <message>
+            <source>Font size of the keystroke overlay</source>
+            <translation>按键浮层文字显示尺寸</translation>
+        </message>
+        <message>
+            <source>Background color of the keystroke pill</source>
+            <translation>按键浮层卡片背景颜色</translation>
+        </message>
+        <message>
+            <source>Text color of the keystroke pill</source>
+            <translation>按键浮层文字显示颜色</translation>
+        </message>
+        <message>
+            <source>Width of the webcam PiP overlay</source>
+            <translation>画中画摄像头窗口宽度</translation>
+        </message>
+        <message>
+            <source>Mask shape of the webcam overlay</source>
+            <translation>摄像头画面裁剪形状</translation>
+        </message>
+        <message>
+            <source>Fill color of the exported progress bar</source>
+            <translation>导出视频底部进度条颜色</translation>
+        </message>
     </context>
     <context>
         <name>snow_shot::presentation::GlobalCanvasController</name>

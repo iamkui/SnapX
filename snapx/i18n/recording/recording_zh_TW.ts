@@ -314,6 +314,34 @@ Keep this folder to recover the recording</source>
             <source>Screen recording settings</source>
             <translation>螢幕錄製設定</translation>
         </message>
+        <message>
+            <source>Video &amp; audio</source>
+            <translation>視訊與音訊</translation>
+        </message>
+        <message>
+            <source>MP4 / Encoder</source>
+            <translation>MP4 / 編碼參數</translation>
+        </message>
+        <message>
+            <source>Animated image</source>
+            <translation>動圖匯出</translation>
+        </message>
+        <message>
+            <source>Recording &amp; behavior</source>
+            <translation>錄製與互動行為</translation>
+        </message>
+        <message>
+            <source>Toolbar &amp; post-export</source>
+            <translation>工具列與匯出後動作</translation>
+        </message>
+        <message>
+            <source>Changes take effect immediately</source>
+            <translation>變更即時生效</translation>
+        </message>
+        <message>
+            <source>Reset defaults</source>
+            <translation>恢復預設</translation>
+        </message>
     </context>
     <context>
         <name>ScreenRecordingToolbarWindow</name>

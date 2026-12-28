@@ -314,6 +314,34 @@ Keep this folder to recover the recording</translation>
             <source>Screen recording settings</source>
             <translation>Screen recording settings</translation>
         </message>
+        <message>
+            <source>Video &amp; audio</source>
+            <translation>Video &amp; audio</translation>
+        </message>
+        <message>
+            <source>MP4 / Encoder</source>
+            <translation>MP4 / Encoder</translation>
+        </message>
+        <message>
+            <source>Animated image</source>
+            <translation>Animated image</translation>
+        </message>
+        <message>
+            <source>Recording &amp; behavior</source>
+            <translation>Recording &amp; behavior</translation>
+        </message>
+        <message>
+            <source>Toolbar &amp; post-export</source>
+            <translation>Toolbar &amp; post-export</translation>
+        </message>
+        <message>
+            <source>Changes take effect immediately</source>
+            <translation>Changes take effect immediately</translation>
+        </message>
+        <message>
+            <source>Reset defaults</source>
+            <translation>Reset defaults</translation>
+        </message>
     </context>
     <context>
         <name>ScreenRecordingToolbarWindow</name>

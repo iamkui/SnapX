@@ -193,6 +193,10 @@
             <translation>翻譯</translation>
         </message>
         <message>
+            <source>Translate</source>
+            <translation>翻譯</translation>
+        </message>
+        <message>
             <source>Translation actions</source>
             <translation>翻譯操作</translation>
         </message>
@@ -232,6 +236,10 @@
         </message>
         <message>
             <source>Translation</source>
+            <translation>翻譯</translation>
+        </message>
+        <message>
+            <source>Translate</source>
             <translation>翻譯</translation>
         </message>
     </context>
